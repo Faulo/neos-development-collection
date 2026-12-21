@@ -96,3 +96,263 @@ Feature: Sibling positions are properly resolved
       | nodington-viii | cs-identifier;lady-nodette-nodington-viii;{"example": "general"} |
       | nodington-ix   | cs-identifier;lady-nodette-nodington-ix;{"example": "general"}   |
       | nodington-x    | cs-identifier;lady-nodette-nodington-x;{"example": "general"}    |
+
+  Scenario: Insert a node between siblings with adjacent positions
+    # Simulates adjacent positions in an existing projection,
+    # e.g. caused by an uneven position of a specialization variant (see the last scenario)
+    Given I am in workspace "live" and dimension space point {"example": "general"}
+    And I set the following position:
+      | Key                  | Value                      |
+      | contentStreamId      | "cs-identifier"            |
+      | dimensionSpacePoint  | {"example": "general"}     |
+      | childNodeAggregateId | "lady-nodette-nodington-i" |
+      | newPosition          | 254                        |
+    And I set the following position:
+      | Key                  | Value                      |
+      | contentStreamId      | "cs-identifier"            |
+      | dimensionSpacePoint  | {"example": "general"}     |
+      | childNodeAggregateId | "lady-nodette-nodington-x" |
+      | newPosition          | 255                        |
+    When the command CreateNodeAggregateWithNode is executed with payload:
+      | Key                              | Value                                     |
+      | nodeAggregateId                  | "nody-mc-nodeface"                        |
+      | nodeTypeName                     | "Neos.ContentRepository.Testing:Document" |
+      | parentNodeAggregateId            | "lady-eleonode-rootford"                  |
+      | nodeName                         | "nody"                                    |
+      | succeedingSiblingNodeAggregateId | "lady-nodette-nodington-x"                |
+
+    Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And I expect this node to have the following child nodes:
+      | Name           | NodeDiscriminator                                                |
+      | esquire        | cs-identifier;sir-nodeward-nodington-iii;{"example": "general"}  |
+      | nodington-i    | cs-identifier;lady-nodette-nodington-i;{"example": "general"}    |
+      | nody           | cs-identifier;nody-mc-nodeface;{"example": "general"}            |
+      | nodington-x    | cs-identifier;lady-nodette-nodington-x;{"example": "general"}    |
+      | nodington-ix   | cs-identifier;lady-nodette-nodington-ix;{"example": "general"}   |
+      | nodington-viii | cs-identifier;lady-nodette-nodington-viii;{"example": "general"} |
+      | nodington-vii  | cs-identifier;lady-nodette-nodington-vii;{"example": "general"}  |
+      | nodington-vi   | cs-identifier;lady-nodette-nodington-vi;{"example": "general"}   |
+      | nodington-v    | cs-identifier;lady-nodette-nodington-v;{"example": "general"}    |
+      | nodington-iv   | cs-identifier;lady-nodette-nodington-iv;{"example": "general"}   |
+      | nodington-iii  | cs-identifier;lady-nodette-nodington-iii;{"example": "general"}  |
+      | nodington-ii   | cs-identifier;lady-nodette-nodington-ii;{"example": "general"}   |
+    When I run integrity violation detection
+    Then I expect the integrity violation detection result to contain exactly 0 errors
+
+  Scenario: Append a node after a sibling with an uneven position
+    Given I am in workspace "live" and dimension space point {"example": "general"}
+    And I set the following position:
+      | Key                  | Value                       |
+      | contentStreamId      | "cs-identifier"             |
+      | dimensionSpacePoint  | {"example": "general"}      |
+      | childNodeAggregateId | "lady-nodette-nodington-ii" |
+      | newPosition          | 1281                        |
+    When the command CreateNodeAggregateWithNode is executed with payload:
+      | Key                   | Value                                     |
+      | nodeAggregateId       | "nody-mc-nodeface"                        |
+      | nodeTypeName          | "Neos.ContentRepository.Testing:Document" |
+      | parentNodeAggregateId | "lady-eleonode-rootford"                  |
+      | nodeName              | "nody"                                    |
+
+    Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And I expect this node to have the following child nodes:
+      | Name           | NodeDiscriminator                                                |
+      | esquire        | cs-identifier;sir-nodeward-nodington-iii;{"example": "general"}  |
+      | nodington-i    | cs-identifier;lady-nodette-nodington-i;{"example": "general"}    |
+      | nodington-x    | cs-identifier;lady-nodette-nodington-x;{"example": "general"}    |
+      | nodington-ix   | cs-identifier;lady-nodette-nodington-ix;{"example": "general"}   |
+      | nodington-viii | cs-identifier;lady-nodette-nodington-viii;{"example": "general"} |
+      | nodington-vii  | cs-identifier;lady-nodette-nodington-vii;{"example": "general"}  |
+      | nodington-vi   | cs-identifier;lady-nodette-nodington-vi;{"example": "general"}   |
+      | nodington-v    | cs-identifier;lady-nodette-nodington-v;{"example": "general"}    |
+      | nodington-iv   | cs-identifier;lady-nodette-nodington-iv;{"example": "general"}   |
+      | nodington-iii  | cs-identifier;lady-nodette-nodington-iii;{"example": "general"}  |
+      | nodington-ii   | cs-identifier;lady-nodette-nodington-ii;{"example": "general"}   |
+      | nody           | cs-identifier;nody-mc-nodeface;{"example": "general"}            |
+    When I run integrity violation detection
+    Then I expect the integrity violation detection result to contain exactly 0 errors
+
+  Scenario: Exhaust the gap before a sibling with a specialization variant in a previously uncovered dimension space point
+    Given I am in workspace "live" and dimension space point {"example": "source"}
+    And the command CreateNodeAggregateWithNode is executed with payload:
+      | Key                              | Value                                     |
+      | nodeAggregateId                  | "nody-mc-nodeface"                        |
+      | nodeTypeName                     | "Neos.ContentRepository.Testing:Document" |
+      | parentNodeAggregateId            | "lady-eleonode-rootford"                  |
+      | nodeName                         | "nody"                                    |
+      | succeedingSiblingNodeAggregateId | "lady-nodette-nodington-x"                |
+    And the command RemoveNodeAggregate is executed with payload:
+      | Key                          | Value                |
+      | nodeAggregateId              | "nody-mc-nodeface"   |
+      | coveredDimensionSpacePoint   | {"example": "spec"}  |
+      | nodeVariantSelectionStrategy | "allSpecializations" |
+    And I am in workspace "live" and dimension space point {"example": "spec"}
+    # distance i to x: 128
+    # distance ii to x: 64
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                       |
+      | nodeAggregateId                     | "lady-nodette-nodington-ii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"  |
+      | relationDistributionStrategy        | "scatter"                   |
+    # distance iii to x: 32
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                        |
+      | nodeAggregateId                     | "lady-nodette-nodington-iii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"   |
+      | relationDistributionStrategy        | "scatter"                    |
+    # distance iv to x: 16
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                       |
+      | nodeAggregateId                     | "lady-nodette-nodington-iv" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"  |
+      | relationDistributionStrategy        | "scatter"                   |
+    # distance v to x: 8
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                      |
+      | nodeAggregateId                     | "lady-nodette-nodington-v" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x" |
+      | relationDistributionStrategy        | "scatter"                  |
+    # distance vi to x: 4
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                       |
+      | nodeAggregateId                     | "lady-nodette-nodington-vi" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"  |
+      | relationDistributionStrategy        | "scatter"                   |
+    # distance vii to x: 2
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                        |
+      | nodeAggregateId                     | "lady-nodette-nodington-vii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"   |
+      | relationDistributionStrategy        | "scatter"                    |
+    # distance nody to x: 1 -> reorder -> 128
+    When the command CreateNodeVariant is executed with payload:
+      | Key             | Value                 |
+      | nodeAggregateId | "nody-mc-nodeface"    |
+      | sourceOrigin    | {"example": "source"} |
+      | targetOrigin    | {"example": "spec"}   |
+    # distance viii to x: 64 after reorder
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                         |
+      | nodeAggregateId                     | "lady-nodette-nodington-viii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"    |
+      | relationDistributionStrategy        | "scatter"                     |
+
+    Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And I expect this node to have the following child nodes:
+      | Name           | NodeDiscriminator                                                |
+      | esquire        | cs-identifier;sir-nodeward-nodington-iii;{"example": "general"}  |
+      | nodington-i    | cs-identifier;lady-nodette-nodington-i;{"example": "general"}    |
+      | nodington-ii   | cs-identifier;lady-nodette-nodington-ii;{"example": "general"}   |
+      | nodington-iii  | cs-identifier;lady-nodette-nodington-iii;{"example": "general"}  |
+      | nodington-iv   | cs-identifier;lady-nodette-nodington-iv;{"example": "general"}   |
+      | nodington-v    | cs-identifier;lady-nodette-nodington-v;{"example": "general"}    |
+      | nodington-vi   | cs-identifier;lady-nodette-nodington-vi;{"example": "general"}   |
+      | nodington-vii  | cs-identifier;lady-nodette-nodington-vii;{"example": "general"}  |
+      | nody           | cs-identifier;nody-mc-nodeface;{"example": "spec"}               |
+      | nodington-viii | cs-identifier;lady-nodette-nodington-viii;{"example": "general"} |
+      | nodington-x    | cs-identifier;lady-nodette-nodington-x;{"example": "general"}    |
+      | nodington-ix   | cs-identifier;lady-nodette-nodington-ix;{"example": "general"}   |
+    When I run integrity violation detection
+    Then I expect the integrity violation detection result to contain exactly 0 errors
+
+  Scenario: Recalculating positions in a workspace leaves the shared content stream layers untouched
+    Given the command CreateWorkspace is executed with payload:
+      | Key                | Value          |
+      | workspaceName      | "user-a"       |
+      | baseWorkspaceName  | "live"         |
+      | newContentStreamId | "user-a-cs-id" |
+    And the command CreateWorkspace is executed with payload:
+      | Key                | Value          |
+      | workspaceName      | "user-b"       |
+      | baseWorkspaceName  | "live"         |
+      | newContentStreamId | "user-b-cs-id" |
+    And I am in workspace "user-a" and dimension space point {"example": "general"}
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                        |
+      | nodeAggregateId                     | "lady-nodette-nodington-vii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"   |
+    And I am in workspace "user-b" and dimension space point {"example": "general"}
+    # distance ii to x: 64
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                       |
+      | nodeAggregateId                     | "lady-nodette-nodington-ii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"  |
+    # distance iii to x: 32
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                        |
+      | nodeAggregateId                     | "lady-nodette-nodington-iii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"   |
+    # distance iv to x: 16
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                       |
+      | nodeAggregateId                     | "lady-nodette-nodington-iv" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"  |
+    # distance v to x: 8
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                      |
+      | nodeAggregateId                     | "lady-nodette-nodington-v" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x" |
+    # distance vi to x: 4
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                       |
+      | nodeAggregateId                     | "lady-nodette-nodington-vi" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"  |
+    # distance vii to x: 2
+    And the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                        |
+      | nodeAggregateId                     | "lady-nodette-nodington-vii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"   |
+    # distance viii to x: 1 -> reorder in user-b
+    When the command MoveNodeAggregate is executed with payload:
+      | Key                                 | Value                         |
+      | nodeAggregateId                     | "lady-nodette-nodington-viii" |
+      | newSucceedingSiblingNodeAggregateId | "lady-nodette-nodington-x"    |
+
+    Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node user-b-cs-id;lady-eleonode-rootford;{}
+    And I expect this node to have the following child nodes:
+      | Name           | NodeDiscriminator                                               |
+      | esquire        | user-b-cs-id;sir-nodeward-nodington-iii;{"example": "general"}  |
+      | nodington-i    | user-b-cs-id;lady-nodette-nodington-i;{"example": "general"}    |
+      | nodington-ii   | user-b-cs-id;lady-nodette-nodington-ii;{"example": "general"}   |
+      | nodington-iii  | user-b-cs-id;lady-nodette-nodington-iii;{"example": "general"}  |
+      | nodington-iv   | user-b-cs-id;lady-nodette-nodington-iv;{"example": "general"}   |
+      | nodington-v    | user-b-cs-id;lady-nodette-nodington-v;{"example": "general"}    |
+      | nodington-vi   | user-b-cs-id;lady-nodette-nodington-vi;{"example": "general"}   |
+      | nodington-vii  | user-b-cs-id;lady-nodette-nodington-vii;{"example": "general"}  |
+      | nodington-viii | user-b-cs-id;lady-nodette-nodington-viii;{"example": "general"} |
+      | nodington-x    | user-b-cs-id;lady-nodette-nodington-x;{"example": "general"}    |
+      | nodington-ix   | user-b-cs-id;lady-nodette-nodington-ix;{"example": "general"}   |
+
+    When I am in workspace "user-a" and dimension space point {"example": "general"}
+    Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node user-a-cs-id;lady-eleonode-rootford;{}
+    And I expect this node to have the following child nodes:
+      | Name           | NodeDiscriminator                                               |
+      | esquire        | user-a-cs-id;sir-nodeward-nodington-iii;{"example": "general"}  |
+      | nodington-i    | user-a-cs-id;lady-nodette-nodington-i;{"example": "general"}    |
+      | nodington-vii  | user-a-cs-id;lady-nodette-nodington-vii;{"example": "general"}  |
+      | nodington-x    | user-a-cs-id;lady-nodette-nodington-x;{"example": "general"}    |
+      | nodington-ix   | user-a-cs-id;lady-nodette-nodington-ix;{"example": "general"}   |
+      | nodington-viii | user-a-cs-id;lady-nodette-nodington-viii;{"example": "general"} |
+      | nodington-vi   | user-a-cs-id;lady-nodette-nodington-vi;{"example": "general"}   |
+      | nodington-v    | user-a-cs-id;lady-nodette-nodington-v;{"example": "general"}    |
+      | nodington-iv   | user-a-cs-id;lady-nodette-nodington-iv;{"example": "general"}   |
+      | nodington-iii  | user-a-cs-id;lady-nodette-nodington-iii;{"example": "general"}  |
+      | nodington-ii   | user-a-cs-id;lady-nodette-nodington-ii;{"example": "general"}   |
+
+    When I am in workspace "live" and dimension space point {"example": "general"}
+    Then I expect node aggregate identifier "lady-eleonode-rootford" to lead to node cs-identifier;lady-eleonode-rootford;{}
+    And I expect this node to have the following child nodes:
+      | Name           | NodeDiscriminator                                                |
+      | esquire        | cs-identifier;sir-nodeward-nodington-iii;{"example": "general"}  |
+      | nodington-i    | cs-identifier;lady-nodette-nodington-i;{"example": "general"}    |
+      | nodington-x    | cs-identifier;lady-nodette-nodington-x;{"example": "general"}    |
+      | nodington-ix   | cs-identifier;lady-nodette-nodington-ix;{"example": "general"}   |
+      | nodington-viii | cs-identifier;lady-nodette-nodington-viii;{"example": "general"} |
+      | nodington-vii  | cs-identifier;lady-nodette-nodington-vii;{"example": "general"}  |
+      | nodington-vi   | cs-identifier;lady-nodette-nodington-vi;{"example": "general"}   |
+      | nodington-v    | cs-identifier;lady-nodette-nodington-v;{"example": "general"}    |
+      | nodington-iv   | cs-identifier;lady-nodette-nodington-iv;{"example": "general"}   |
+      | nodington-iii  | cs-identifier;lady-nodette-nodington-iii;{"example": "general"}  |
+      | nodington-ii   | cs-identifier;lady-nodette-nodington-ii;{"example": "general"}   |
+    When I run integrity violation detection
+    Then I expect the integrity violation detection result to contain exactly 0 errors

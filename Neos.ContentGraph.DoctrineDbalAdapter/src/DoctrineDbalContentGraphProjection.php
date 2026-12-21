@@ -1168,7 +1168,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             $dimensionSpacePoint
         );
 
-        if ($position % 2 !== 0) {
+        if ($position === null || $position % 2 !== 0) {
             $position = $this->getRelationPositionAfterRecalculation(
                 $parentAnchorPoint,
                 $childAnchorPoint,
@@ -1196,7 +1196,7 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
             );
         }
         $offset = 0;
-        $position = 0;
+        $position = null;
         $hierarchyRelations = $parentAnchorPoint
             ? $this->projectionContentGraph->getOutgoingHierarchyRelationsForNodeAndSubgraph(
                 $parentAnchorPoint,
@@ -1223,10 +1223,19 @@ final class DoctrineDbalContentGraphProjection implements ContentGraphProjection
                 $position = $offset;
                 $offset += self::RELATION_DEFAULT_OFFSET;
             }
-            $relation->assignNewPosition($offset, $this->dbal, $this->tableNames);
+            if ($contentStreamLayers->getWriteLayer()->equals($relation->contentStreamLayer)) {
+                $relation->assignNewPosition($offset, $this->dbal, $this->tableNames);
+            } else {
+                // relations of other layers are shared with other content streams, so we copy them on write
+                $relation->with(
+                    contentStreamLayer: $contentStreamLayers->getWriteLayer(),
+                    position: $offset,
+                )->addToDatabase($this->dbal, $this->tableNames);
+            }
         }
 
-        return $position;
+        // without a succeeding sibling, the new relation is appended after all recalculated siblings
+        return $position ?? $offset + self::RELATION_DEFAULT_OFFSET;
     }
 
     private function copyHierarchyRelationToDimensionSpacePoint(

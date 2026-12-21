@@ -99,6 +99,15 @@ trait NodeMove
             $succeedingSiblingForCoverage->dimensionSpacePoint
         );
 
+        if (!$contentStreamLayers->getWriteLayer()->equals($ingoingHierarchyRelation->contentStreamLayer)) {
+            // recalculating the sibling positions may have copied the relation to the write layer already
+            $ingoingHierarchyRelation = $this->findIngoingHierarchyRelationToBeMoved(
+                $nodeToBeMoved,
+                $contentStreamLayers,
+                $succeedingSiblingForCoverage->dimensionSpacePoint
+            );
+        }
+
         // ...and assign the new position
         if ($contentStreamLayers->getWriteLayer()->equals($ingoingHierarchyRelation->contentStreamLayer)) {
             $ingoingHierarchyRelation->assignNewPosition(
@@ -170,6 +179,15 @@ trait NodeMove
             $contentStreamLayers,
             $succeedingSiblingForCoverage->dimensionSpacePoint
         );
+
+        if (!$contentStreamLayers->getWriteLayer()->equals($ingoingHierarchyRelation->contentStreamLayer)) {
+            // recalculating the sibling positions may have copied the relation to the write layer already
+            $ingoingHierarchyRelation = $this->findIngoingHierarchyRelationToBeMoved(
+                $nodeToBeMoved,
+                $contentStreamLayers,
+                $succeedingSiblingForCoverage->dimensionSpacePoint
+            );
+        }
 
         // this is the actual move
         if ($contentStreamLayers->getWriteLayer()->equals($ingoingHierarchyRelation->contentStreamLayer)) {

@@ -102,7 +102,7 @@ trait NodeVariation
                     $parentNode->relationAnchorPoint,
                     $specializedNode->relationAnchorPoint,
                     $uncoveredDimensionSpacePoint,
-                    $this->projectionContentGraph->determineHierarchyRelationPosition(
+                    $this->getRelationPosition(
                         $parentNode->relationAnchorPoint,
                         $specializedNode->relationAnchorPoint,
                         $specializationSucceedingSiblingNode?->relationAnchorPoint,
